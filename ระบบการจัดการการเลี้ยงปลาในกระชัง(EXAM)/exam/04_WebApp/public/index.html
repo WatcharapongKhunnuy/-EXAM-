@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FishFarm - Smart Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- 1. LOGIN SECTION -->
+    <div id="login-section" class="login-wrapper">
+        <div class="login-card-modern">
+            <div class="login-brand">
+                <span class="brand-logo-large">🐟</span>
+                <h1 class="brand-name-large">FishFarm</h1>
+                <p style="color:var(--text-gray); margin-top:0.5rem; font-weight:600;">Fish Farming Management System</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>บทบาทผู้ใช้งาน</label>
+                    <div class="input-with-icon">
+                        <span class="icon">👤</span>
+                        <select id="login-role" required>
+                            <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+                            <option value="owner">เจ้าของกระชัง (Owner)</option>
+                            <option value="vendor">พ่อค้า (Vendor)</option>
+                            <option value="trader">ลูกค้า (Trader)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ชื่อผู้ใช้งาน</label>
+                    <div class="input-with-icon">
+                        <span class="icon">📧</span>
+                        <input type="text" id="login-username" placeholder="Username" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่าน</label>
+                    <div class="input-with-icon">
+                        <span class="icon">🔒</span>
+                        <input type="password" id="login-password" placeholder="Password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn-login">เข้าสู่ระบบ</button>
+            </form>
+            <div style="text-align:center; margin-top:2rem; font-size:0.9rem;">
+                <span style="color:var(--text-gray)">ยังไม่มีบัญชี?</span>
+                <a href="#" id="toggle-register" style="color:var(--primary); font-weight:800; text-decoration:none; margin-left:0.5rem;">สมัครสมาชิก</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. REGISTER SECTION -->
+    <div id="register-section" class="login-wrapper" style="display: none;">
+        <div class="login-card-modern">
+            <div class="login-brand">
+                <span class="brand-logo-large">🐟</span>
+                <h1 class="brand-name-large">Create Account</h1>
+            </div>
+            <form id="register-form">
+                <div class="form-group">
+                    <label>ชื่อ-นามสกุลจริง</label>
+                    <div class="input-with-icon"><span class="icon">📝</span><input type="text" id="reg-fullname" placeholder="Full Name" required></div>
+                </div>
+                <div class="form-group">
+                    <label>บทบาท</label>
+                    <div class="input-with-icon">
+                        <span class="icon">👤</span>
+                        <select id="reg-role" required>
+                            <option value="owner">เจ้าของกระชัง (Owner)</option>
+                            <option value="vendor">พ่อค้า (Vendor)</option>
+                            <option value="trader">ลูกค้า (Trader)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>ชื่อผู้ใช้งาน</label>
+                    <div class="input-with-icon"><span class="icon">📧</span><input type="text" id="reg-username" required></div>
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่าน</label>
+                    <div class="input-with-icon"><span class="icon">🔒</span><input type="password" id="reg-password" required></div>
+                </div>
+                <button type="submit" class="btn-login" style="background:#10b981;">ยืนยันการสมัคร</button>
+            </form>
+            <div style="text-align:center; margin-top:2rem;"><a href="#" id="toggle-login" style="color:var(--text-gray); text-decoration:none; font-weight:700;">← กลับไปหน้า Login</a></div>
+        </div>
+    </div>
+
+    <!-- 3. MAIN APP UI -->
+    <div id="app-container" class="app-container" style="display: none;">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">🐟</div>
+                <div class="sidebar-title">FishFarm</div>
+            </div>
+            <nav class="nav-links">
+                <a class="nav-link active" data-section="dashboard"><span>📊</span> Dashboard</a>
+                <a class="nav-link" data-section="owners-overview"><span>🏠</span> รายชื่อเจ้าของ</a>
+                <a class="nav-link admin-only" data-section="owners"><span>👥</span> จัดการเจ้าของ</a>
+                <a class="nav-link admin-only owner-only" data-section="ponds"><span>🏢</span> การจัดการกระชัง</a>
+                <a class="nav-link admin-only" data-section="species"><span>🐟</span> สายพันธุ์สัตว์น้ำ</a>
+                <a class="nav-link admin-only owner-only" data-section="feeding"><span>🍲</span> การให้อาหาร</a>
+                <a class="nav-link admin-only owner-only" data-section="water"><span>🧪</span> คุณภาพน้ำ</a>
+                <a class="nav-link admin-only" data-section="vendors"><span>🤝</span> รายชื่อคู่ค้า</a>
+                <a class="nav-link" data-section="trading"><span>💰</span> ซื้อขายปลา</a>
+                <a class="nav-link admin-only owner-only" data-section="reports"><span>📈</span> รายงานสรุป</a>
+            </nav>
+            <div class="sidebar-footer" style="padding:1rem; border-top:1px solid rgba(255,255,255,0.1);">
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <div id="user-avatar" style="width:40px; height:40px; background:var(--primary); border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:800;">A</div>
+                    <div style="min-width:0;">
+                        <div id="user-display-name" style="font-weight:700; font-size:0.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Admin</div>
+                        <div id="user-role-label" style="font-size:0.7rem; color:#94a3b8;">Administrator</div>
+                    </div>
+                </div>
+                <button id="logout-btn" class="btn btn-danger btn-sm" style="width:100%; margin-top:1.5rem; justify-content:center;">ออกจากระบบ</button>
+            </div>
+        </aside>
+
+        <main class="main-wrapper">
+            <header class="top-bar">
+                <h1 id="section-title" style="font-family:'Chakra Petch'; font-size:1.5rem; color:var(--bg-sidebar);">Dashboard</h1>
+                <div id="current-date" style="font-weight:700; color:var(--text-gray); font-size:0.9rem;"></div>
+            </header>
+
+            <div class="content-area">
+                <!-- Search Bar -->
+                <div id="search-section" class="search-container" style="display: none;">
+                    <div class="input-with-icon" style="background:transparent;">
+                        <span class="icon" style="left:1rem;">🔍</span>
+                        <input type="text" id="global-search" class="search-input" placeholder="ค้นหาข้อมูลจากชื่อ, เบอร์โทร, หรือสถานที่...">
+                    </div>
+                </div>
+
+                <!-- Dashboard -->
+                <section id="dashboard-section" class="section active">
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-icon" style="background:#e0f2fe; color:#0ea5e9;">👥</div><div class="stat-data"><h3>เจ้าของ</h3><p id="stat-owners">0</p></div></div>
+                        <div class="stat-card"><div class="stat-icon" style="background:#f0fdf4; color:#10b981;">🏢</div><div class="stat-data"><h3>กระชัง</h3><p id="stat-ponds">0</p></div></div>
+                        <div class="stat-card"><div class="stat-icon" style="background:#fefce8; color:#f59e0b;">🐟</div><div class="stat-data"><h3>ปลาในสต็อก</h3><p id="stat-fish">0</p></div></div>
+                        <div class="stat-card"><div class="stat-icon" style="background:#fdf2f8; color:#db2777;">💰</div><div class="stat-data"><h3>รายได้รวม</h3><p id="stat-revenue">0</p></div></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:1.5rem;">
+                        <div class="card"><h3>วิเคราะห์ต้นทุนและรายได้</h3><div style="height:300px; margin-top:1.5rem;"><canvas id="profitLossChart"></canvas></div></div>
+                        <div class="card"><h3>สถานะกระชัง</h3><div class="table-container"><table id="recent-activities-table"><thead><tr><th>บ่อ</th><th>สถานะ</th></tr></thead><tbody></tbody></table></div></div>
+                    </div>
+                </section>
+
+                <!-- Owners Overview (Cards) -->
+                <section id="owners-overview-section" class="section"><div id="owners-cards-grid" class="stats-grid"></div></section>
+
+                <!-- Data Management Sections -->
+                <section id="owners-section" class="section"><div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>จัดการเจ้าของ</h2><button class="btn btn-primary add-btn" data-type="owner">+ เพิ่มเจ้าของ</button></div><div class="table-container"><table id="owners-table"><thead><tr><th>ชื่อ</th><th>เบอร์โทร</th><th>ที่อยู่</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="ponds-section" class="section"><div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>การจัดการกระชัง</h2><button class="btn btn-primary add-btn" data-type="pond">+ เพิ่มกระชัง</button></div><div class="table-container"><table id="ponds-table"><thead><tr><th>ชื่อ</th><th>เจ้าของ</th><th>ความจุ</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="species-section" class="section"><div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>สายพันธุ์สัตว์น้ำ</h2><button class="btn btn-primary add-btn" data-type="species">+ เพิ่มใหม่</button></div><div class="table-container"><table id="species-table"><thead><tr><th>ชื่อสายพันธุ์</th><th>ช่วงอุณหภูมิ (°C)</th><th>ช่วง pH</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="water-section" class="section"><div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>คุณภาพน้ำ</h2><button class="btn btn-primary add-btn" data-type="water">+ บันทึกใหม่</button></div><div class="table-container"><table id="water-table"><thead><tr><th>กระชัง</th><th>วันที่</th><th>Temp</th><th>pH</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="vendors-section" class="section"><div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>รายชื่อคู่ค้า (Partners)</h2><button class="btn btn-primary add-btn" data-type="vendor">+ เพิ่มคู่ค้า</button></div><div class="table-container"><table id="vendors-table"><thead><tr><th>ชื่อคู่ค้า</th><th>เบอร์โทร</th><th>ที่อยู่</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="feeding-section" class="section">
+<div class="card"><div style="display:flex; justify-content:space-between; align-items:center;"><h2>ประวัติการให้อาหาร</h2><button class="btn btn-primary add-btn" data-type="feeding">+ บันทึกใหม่</button></div><div class="table-container"><table id="feeding-table"><thead><tr><th>กระชัง</th><th>วันที่</th><th>ปริมาณ</th><th>รวม</th><th>จัดการ</th></tr></thead><tbody></tbody></table></div></div></section>
+                <section id="trading-section" class="section"><div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;"><div class="card"><h3>ซื้อปลาเข้า</h3><button class="btn btn-success btn-sm add-btn" data-type="purchase" style="margin-top:1rem;">+ ซื้อ</button><div class="table-container"><table id="purchase-table"><thead><tr><th>บ่อ</th><th>ปลา</th><th>จำนวน</th></tr></thead><tbody></tbody></table></div></div><div class="card"><h3>ขายปลาออก</h3><button class="btn btn-primary btn-sm add-btn" data-type="sale" style="margin-top:1rem;">+ ขาย</button><div class="table-container"><table id="sale-table"><thead><tr><th>บ่อ</th><th>ปลา</th><th>จำนวน</th></tr></thead><tbody></tbody></table></div></div></div></section>
+                <section id="reports-section" class="section"><div class="card"><h2>รายงานกำไร-ขาดทุน</h2><div class="table-container"><table id="profit-loss-table"><thead><tr><th>กระชัง</th><th>ต้นทุน</th><th>รายได้</th><th>กำไร</th></tr></thead><tbody></tbody></table></div></div></section>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <div id="main-modal" class="modal"><div class="modal-content"><h2 id="modal-title"></h2><form id="modal-form" style="margin-top:2rem;"><div id="modal-form-body"></div><div style="display:flex; justify-content:flex-end; gap:1rem; margin-top:2.5rem;"><button type="button" class="btn btn-secondary close-modal-btn">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึก</button></div></form></div></div>
+
+    <!-- DETAIL MODAL (CLEAN & NO OVERLAP) -->
+    <div id="pond-detail-modal" class="modal">
+        <div class="modal-content modal-lg">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                <h2 id="detail-pond-name" style="font-family:'Chakra Petch'; font-size:2rem; color:var(--primary);">รายละเอียด</h2>
+                <span class="close-modal" id="close-detail-modal" style="font-size:2rem; cursor:pointer;">&times;</span>
+            </div>
+            <div class="detail-grid">
+                <div class="info-sidebar">
+                    <div class="info-section"><div class="info-label">เจ้าของ</div><div class="info-value" id="detail-owner-name">-</div></div>
+                    <div class="info-section"><div class="info-label">เบอร์โทรศัพท์</div><div class="info-value" id="detail-owner-phone">-</div></div>
+                    <div class="info-section"><div class="info-label">สถานที่</div><div class="info-value" id="detail-location">-</div></div>
+                    <div class="info-section"><div class="info-label">ความจุ</div><div class="info-value" id="detail-capacity">-</div></div>
+                    <hr style="margin:2rem 0; border:none; border-top:1px solid var(--border);">
+                    <div class="info-section"><div class="info-label">สัตว์น้ำในกระชัง</div><div id="detail-inventory-list"></div></div>
+                </div>
+                <div class="history-content">
+                    <div class="detail-tabs">
+                        <button class="tab-btn active" data-tab="history-water">🧪 สภาพน้ำ</button>
+                        <button class="tab-btn" data-tab="history-feeding">🍲 การให้อาหาร</button>
+                    </div>
+                    <div id="history-water" class="tab-content active"><div class="table-container"><table><thead><tr><th>วันที่</th><th>Temp</th><th>pH</th><th>เค็ม</th></tr></thead><tbody id="detail-water-body"></tbody></table></div></div>
+                    <div id="history-feeding" class="tab-content"><div class="table-container"><table><thead><tr><th>วันที่</th><th>ปริมาณ</th><th>ต้นทุน</th></tr></thead><tbody id="detail-feeding-body"></tbody></table></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="owner-detail-modal" class="modal"><div class="modal-content modal-lg"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;"><h2 id="owner-detail-name"></h2><span class="close-modal" id="close-owner-detail" style="font-size:2rem; cursor:pointer;">&times;</span></div><div id="owner-detail-content"></div></div></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

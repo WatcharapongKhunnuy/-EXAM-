@@ -1,0 +1,427 @@
+================================================================================
+ระบบจัดการการเลี้ยงปลาในกระชัง
+DOCKER DEPLOYMENT & SETUP GUIDE
+================================================================================
+
+== PART 1: DOCKER INSTALLATION ==
+
+### Windows:
+1. ดาวน์โหลด Docker Desktop สำหรับ Windows
+   https://www.docker.com/products/docker-desktop
+2. ติดตั้ง Docker Desktop
+3. เปิด Docker Desktop และรอให้ daemon เริ่มทำงาน
+4. เปิด Command Prompt/PowerShell และตรวจสอบ:
+   docker --version
+   docker-compose --version
+
+### macOS:
+1. ดาวน์โหลด Docker Desktop สำหรับ macOS
+2. ติดตั้ง Docker Desktop
+3. เปิด Docker Desktop จาก Applications
+4. เปิด Terminal และตรวจสอบ:
+   docker --version
+   docker-compose --version
+
+### Linux (Ubuntu):
+```bash
+sudo apt-get update
+sudo apt-get install docker.io docker-compose
+sudo systemctl start docker
+docker --version
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 2: PROJECT DIRECTORY STRUCTURE ==
+
+สร้าง folder structure ตามรูป:
+
+fish_farm_system/
+├── 01_Analysis/
+├── 02_Design/
+├── 03_Database/
+│   ├── 01_CREATE_DATABASE_AND_TABLES.sql
+│   ├── 02_VIEWS_AND_PROCEDURES.sql
+│   └── init_data.sql (optional)
+├── 04_WebApp/
+│   ├── package.json
+│   ├── server.js
+│   ├── .env
+│   ├── config/
+│   │   └── database.js
+│   ├── routes/
+│   ├── controllers/
+│   ├── models/
+│   ├── middleware/
+│   ├── views/
+│   └── public/
+├── 05_Docker/
+│   ├── docker-compose.yml
+│   ├── Dockerfile
+│   └── init_scripts/
+│       ├── 01-create-database.sql
+│       └── 02-insert-sample-data.sql
+└── README.md
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 3: PREPARE SQL INITIALIZATION SCRIPTS ==
+
+### File: 05_Docker/init_scripts/01-create-database.sql
+
+(Copy เนื้อหาทั้งหมดจาก 03_Database/01_CREATE_DATABASE_AND_TABLES.sql)
+(ไม่ต้อง CREATE DATABASE ใหญ่เพราะ Docker Compose กำหนดไว้แล้ว)
+
+```sql
+-- DROP existing tables if they exist
+DROP TABLE IF EXISTS animal_sale;
+DROP TABLE IF EXISTS animal_purchase;
+DROP TABLE IF EXISTS medicine_treatment;
+DROP TABLE IF EXISTS daily_feeding;
+DROP TABLE IF EXISTS expense;
+DROP TABLE IF EXISTS pond_inventory;
+DROP TABLE IF EXISTS ponds;
+DROP TABLE IF EXISTS farms;
+DROP TABLE IF EXISTS vendors;
+DROP TABLE IF EXISTS aquatic_species;
+DROP TABLE IF EXISTS owners;
+
+-- Create tables ... (copy from 01_CREATE_DATABASE_AND_TABLES.sql)
+```
+
+### File: 05_Docker/init_scripts/02-insert-sample-data.sql
+
+```sql
+-- Insert sample data from "PART 3: INSERT SAMPLE DATA"
+-- (Copy ทั้งหมด INSERT statements)
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 4: BUILD & RUN DOCKER CONTAINERS ==
+
+### Step 1: Navigate to project directory
+```bash
+cd fish_farm_system
+```
+
+### Step 2: Build Docker images
+```bash
+docker-compose build
+```
+
+Expected output:
+```
+Building mysql_db ... done
+Building phpmyadmin ... done
+Building web_app ... done
+```
+
+### Step 3: Start all services
+```bash
+docker-compose up -d
+```
+
+Expected output:
+```
+Creating network "05_docker_fish_network" with driver "bridge"
+Creating fish_farm_db ... done
+Creating fish_farm_phpmyadmin ... done
+Creating fish_farm_web_app ... done
+```
+
+### Step 4: Check services status
+```bash
+docker-compose ps
+```
+
+Expected output:
+```
+NAME                   COMMAND                  STATUS              PORTS
+fish_farm_db           "docker-entrypoint..."   Up (healthy)        0.0.0.0:3306->3306/tcp
+fish_farm_phpmyadmin   "/docker-php-entrypoint" Up (starting)        0.0.0.0:8080->80/tcp
+fish_farm_web_app      "npm start"              Up (healthy)        0.0.0.0:3000->3000/tcp
+```
+
+### Step 5: View logs (useful for debugging)
+```bash
+# View all logs
+docker-compose logs -f
+
+# View specific service logs
+docker-compose logs -f mysql_db
+docker-compose logs -f web_app
+docker-compose logs -f phpmyadmin
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 5: ACCESS THE SYSTEM ==
+
+### MySQL Database
+- Host: localhost
+- Port: 3306
+- User: fish_user
+- Password: password123
+- Database: fish_farm_management_db
+
+```bash
+# Connect using MySQL CLI
+mysql -h localhost -u fish_user -p password123 fish_farm_management_db
+
+# Or use MySQL Workbench / DBeaver
+# Server Host: localhost:3306
+```
+
+### PhpMyAdmin (Web UI for Database Management)
+- URL: http://localhost:8080
+- Server: mysql_db
+- Username: fish_user
+- Password: password123
+
+### Web Application API
+- URL: http://localhost:3000
+- Health Check: http://localhost:3000/health
+
+Example API calls:
+```bash
+# Get all owners
+curl http://localhost:3000/api/owners
+
+# Get all farms
+curl http://localhost:3000/api/farms
+
+# Create new owner
+curl -X POST http://localhost:3000/api/owners \
+  -H "Content-Type: application/json" \
+  -d '{
+    "owner_name": "สมชัย",
+    "email": "somchai@example.com",
+    "phone_number": "0812345678"
+  }'
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 6: COMMON DOCKER COMMANDS ==
+
+### View Services Status
+```bash
+docker-compose ps
+docker ps -a
+```
+
+### Stop All Services
+```bash
+docker-compose stop
+```
+
+### Start Services (after stopping)
+```bash
+docker-compose start
+```
+
+### Restart Services
+```bash
+docker-compose restart
+```
+
+### Remove Containers & Networks (but keep volumes)
+```bash
+docker-compose down
+```
+
+### Remove Everything (containers, networks, AND volumes)
+```bash
+docker-compose down -v
+```
+
+### View Service Logs
+```bash
+docker-compose logs -f              # All services
+docker-compose logs -f mysql_db     # Specific service
+docker-compose logs --tail=100      # Last 100 lines
+```
+
+### Execute Command in Container
+```bash
+# MySQL queries from Docker
+docker exec fish_farm_db mysql -u fish_user -p password123 fish_farm_management_db -e "SELECT * FROM owners;"
+
+# Shell access to container
+docker exec -it fish_farm_web_app sh
+```
+
+### Rebuild After Code Changes
+```bash
+docker-compose build --no-cache
+docker-compose up -d
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 7: DATABASE TESTING ==
+
+### Test Query via Docker
+```bash
+# Connect to MySQL inside Docker
+docker exec -it fish_farm_db mysql -u fish_user -p password123 fish_farm_management_db
+
+# Inside MySQL prompt:
+mysql> SHOW TABLES;
+mysql> SELECT * FROM owners;
+mysql> SELECT * FROM v_owners_summary;
+mysql> CALL sp_monthly_profitability_report(1, 2024, 3);
+mysql> exit;
+```
+
+### Test API Endpoints
+```bash
+# Health check
+curl http://localhost:3000/health
+
+# Get API info
+curl http://localhost:3000/
+
+# Test owners endpoint
+curl http://localhost:3000/api/owners
+
+# Test dashboard
+curl http://localhost:3000/api/reports/dashboard
+
+# Test inventory
+curl http://localhost:3000/api/reports/inventory
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 8: TROUBLESHOOTING ==
+
+### Problem: Port already in use
+```bash
+# Windows - Find process using port
+netstat -ano | findstr :3306
+netstat -ano | findstr :3000
+netstat -ano | findstr :8080
+
+# Kill process (Windows)
+taskkill /PID <process_id> /F
+
+# Linux/Mac
+lsof -i :3306
+lsof -i :3000
+kill -9 <process_id>
+```
+
+### Problem: Database connection failed
+```bash
+# Check MySQL container logs
+docker-compose logs mysql_db
+
+# Wait a bit longer for MySQL to initialize (may take 10-30 seconds)
+docker-compose restart mysql_db
+```
+
+### Problem: Web App not connecting to database
+```bash
+# Check if DB is healthy
+docker-compose ps
+# Should show mysql_db as "Up (healthy)"
+
+# View web app logs
+docker-compose logs web_app
+
+# Verify .env configuration
+cat 04_WebApp/.env
+```
+
+### Problem: Cannot access http://localhost:3000
+```bash
+# Verify container is running
+docker-compose ps
+
+# Check if port mapping is correct
+docker port fish_farm_web_app
+
+# Check app logs
+docker-compose logs web_app
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 9: DEVELOPMENT WORKFLOW ==
+
+### Development Setup
+```bash
+# 1. Start services
+docker-compose up -d
+
+# 2. Watch logs
+docker-compose logs -f
+
+# 3. Edit code in 04_WebApp/ folder
+# (With nodemon, changes auto-reload)
+
+# 4. Test via API/Web UI
+
+# 5. Stop when done
+docker-compose down
+```
+
+### For Production
+```bash
+# Set environment variables in .env
+NODE_ENV=production
+
+# Rebuild without cache
+docker-compose build --no-cache
+
+# Run with production settings
+docker-compose up -d
+
+# Scale web app if needed (advanced)
+docker-compose up -d --scale web_app=3
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== PART 10: DATABASE BACKUP & RESTORE ==
+
+### Backup Database
+```bash
+# Backup to file
+docker exec fish_farm_db mysqldump -u fish_user -p password123 fish_farm_management_db > backup.sql
+
+# Backup specific table
+docker exec fish_farm_db mysqldump -u fish_user -p password123 fish_farm_management_db owners > owners_backup.sql
+```
+
+### Restore Database
+```bash
+# Restore from file
+docker exec -i fish_farm_db mysql -u fish_user -p password123 fish_farm_management_db < backup.sql
+
+# Restore specific table
+docker exec -i fish_farm_db mysql -u fish_user -p password123 fish_farm_management_db < owners_backup.sql
+```
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+== SUMMARY ==
+
+✓ Docker Setup ดำเนินการแล้ว
+✓ MySQL Database พร้อมใช้งาน (localhost:3306)
+✓ PhpMyAdmin Web UI (http://localhost:8080)
+✓ Node.js Web App (http://localhost:3000)
+✓ Views & Stored Procedures สร้างแล้ว
+✓ Sample data เตรียมพร้อม
+
+ระบบติดตั้งเสร็จแล้ว!
+
+█████████████████████████████████████████████████████████████████████████
+
+สิ้นสุด: DOCKER DEPLOYMENT & SETUP
+
+ขั้นตอนต่อไป: → ใช้งานระบบ (Test API & Dashboard)
+
+█████████████████████████████████████████████████████████████████████████

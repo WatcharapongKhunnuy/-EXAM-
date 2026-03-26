@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # MySQL Database Service
+  mysql_db:
+    image: mysql:8.0
+    container_name: fish_farm_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: fish_farm_management_db
+      MYSQL_USER: fish_user
+      MYSQL_PASSWORD: password123
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+      TZ: 'Asia/Bangkok'
+    ports:
+      - "3306:3306"
+    volumes:
+      # mount directory สำหรับเก็บ database files
+      - mysql_data:/var/lib/mysql
+      # mount SQL script เพื่อ initialize database
+      - ./init_scripts:/docker-entrypoint-initdb.d
+    networks:
+      - fish_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword123"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  # PhpMyAdmin (สำหรับการจัดการ Database ผ่าน Web UI)
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: fish_farm_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql_db
+      PMA_USER: fish_user
+      PMA_PASSWORD: password123
+      PMA_ROOT_PASSWORD: rootpassword123
+      PMA_ARBITRARY: 0
+      MYSQL_DEFAULT_CHARSET: utf8mb4
+      PMA_LANGUAGE: thai
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql_db
+    networks:
+      - fish_network
+
+  # Web Application (Node.js + Express)
+  web_app:
+    build: ../04_WebApp
+    container_name: fish_farm_web_app
+    restart: always
+    environment:
+      DB_HOST: mysql_db
+      DB_USER: fish_user
+      DB_PASSWORD: password123
+      DB_NAME: fish_farm_management_db
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+    volumes:
+      # Hot reload สำหรับ development
+      - ../04_WebApp:/app
+      - /app/node_modules
+    networks:
+      - fish_network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  fish_network:
+    driver: bridge
+
+# คำสั่งที่ใช้:
+# docker-compose up -d          # Start all services
+# docker-compose down           # Stop all services
+# docker-compose logs -f        # View logs
+# docker-compose ps             # Check services status
+# 
+# URL ที่สามารถเข้าถึง:
+# - Web App: http://localhost:3000
+# - PhpMyAdmin: http://localhost:8080 (User: fish_user, Password: password123)
+# - MySQL: localhost:3306 (User: fish_user, Password: password123)
